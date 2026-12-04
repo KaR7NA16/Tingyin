@@ -1,0 +1,117 @@
+[CmdletBinding()]
+param(
+    [switch]$RebuildPayload
+)
+
+$ErrorActionPreference = "Stop"
+
+$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$InstallerDir = $PSScriptRoot
+$PayloadDir = Join-Path $ProjectRoot "dist_candidate\Tingyin"
+$SetupPath = Join-Path $ProjectRoot "dist_candidate\Tingyin-Setup.exe"
+$NsisCandidates = @(
+    (Join-Path $ProjectRoot "build\installer-tools\NSIS\Bin\makensis.exe"),
+    (Join-Path $ProjectRoot "build\installer-tools\NSIS\makensis.exe")
+)
+
+function Fail([string]$Message) {
+    Write-Host "错误：$Message" -ForegroundColor Red
+    exit 1
+}
+
+$Makensis = $NsisCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $Makensis) {
+    Fail "找不到 makensis.exe。请恢复 build\installer-tools\NSIS。"
+}
+
+if ($RebuildPayload) {
+    Write-Host "重新生成 dist_candidate\Tingyin ..."
+    Push-Location $ProjectRoot
+    try {
+        python -m PyInstaller --noconfirm --clean `
+            --distpath (Join-Path $ProjectRoot "dist_candidate") `
+            --workpath (Join-Path $ProjectRoot "build\pyinstaller") `
+            (Join-Path $ProjectRoot "watermark.spec")
+        if ($LASTEXITCODE -ne 0) {
+            Fail "PyInstaller 生成程序目录失败。"
+        }
+    } finally {
+        Pop-Location
+    }
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $PayloadDir "Tingyin.exe"))) {
+    Fail "缺少 dist_candidate\Tingyin\Tingyin.exe。请使用 -RebuildPayload 重新生成。"
+}
+
+$PayloadRuntime = Join-Path $PayloadDir "runtime"
+if (-not (Test-Path -LiteralPath (Join-Path $PayloadRuntime "audiowmark.exe"))) {
+    $SourceRuntime = Join-Path $ProjectRoot "runtime"
+    if (-not (Test-Path -LiteralPath (Join-Path $SourceRuntime "audiowmark.exe"))) {
+        Fail "缺少 runtime\audiowmark.exe。"
+    }
+    Copy-Item -LiteralPath $SourceRuntime -Destination $PayloadRuntime -Recurse -Force
+}
+
+Copy-Item -LiteralPath (Join-Path $ProjectRoot "LICENSE") `
+    -Destination (Join-Path $PayloadDir "COPYING") -Force
+
+$SourceBundle = Get-ChildItem -LiteralPath $PayloadDir -Filter "audiowmark-*-src.tar.gz" -File -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+if (-not $SourceBundle) {
+    $Audiowmark = Join-Path $ProjectRoot "audiowmark"
+    if (-not (Test-Path -LiteralPath (Join-Path $Audiowmark ".git"))) {
+        Fail "缺少 audiowmark 源码检出，无法生成 GPL 源码包。"
+    }
+    $SourceBundlePath = Join-Path $PayloadDir "audiowmark-0.6.5-src.tar.gz"
+    git -C $Audiowmark archive --format=tar.gz --prefix=audiowmark-0.6.5/ -o $SourceBundlePath HEAD
+    if ($LASTEXITCODE -ne 0) {
+        Fail "生成 audiowmark 源码包失败。"
+    }
+}
+
+$RequiredFiles = @(
+    "Tingyin.exe",
+    "COPYING",
+    "runtime\audiowmark.exe",
+    "runtime\ffmpeg.exe",
+    "runtime\ffprobe.exe",
+    "runtime\videowmark.exe",
+    "audiowmark-0.6.5-src.tar.gz"
+)
+foreach ($RelativePath in $RequiredFiles) {
+    if (-not (Test-Path -LiteralPath (Join-Path $PayloadDir $RelativePath))) {
+        Fail "安装内容缺少 $RelativePath。"
+    }
+}
+
+Write-Host "正在生成 Tingyin-Setup.exe ..."
+$NsisTemp = Join-Path $ProjectRoot "build\nsis-temp"
+New-Item -ItemType Directory -Path $NsisTemp -Force | Out-Null
+$PreviousTemp = $env:TEMP
+$PreviousTmp = $env:TMP
+$env:TEMP = $NsisTemp
+$env:TMP = $NsisTemp
+Push-Location $InstallerDir
+try {
+    & $Makensis /V2 "Tingyin.nsi"
+    if ($LASTEXITCODE -ne 0) {
+        Fail "NSIS 打包失败。"
+    }
+} finally {
+    Pop-Location
+    $env:TEMP = $PreviousTemp
+    $env:TMP = $PreviousTmp
+}
+
+if (-not (Test-Path -LiteralPath $SetupPath)) {
+    Fail "NSIS 结束但没有找到 $SetupPath。"
+}
+
+$Setup = Get-Item -LiteralPath $SetupPath
+$Hash = (Get-FileHash -LiteralPath $SetupPath -Algorithm SHA256).Hash
+Write-Host ""
+Write-Host "安装包已生成" -ForegroundColor Green
+Write-Host "路径：$($Setup.FullName)"
+Write-Host "大小：$($Setup.Length) 字节"
+Write-Host "SHA-256：$Hash"

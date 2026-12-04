@@ -11,10 +11,10 @@ ManifestDPIAware true
 
 Name "${PRODUCT_NAME}"
 OutFile "..\dist_candidate\Tingyin-Setup.exe"
-InstallDir "E:\Tingyin"
+InstallDir "$LOCALAPPDATA\Programs\Tingyin"
 InstallDirRegKey HKCU "Software\Tingyin" "InstallDir"
 SetCompressor /SOLID lzma
-SetCompressorDictSize 64
+SetCompressorDictSize 32
 BrandingText "${PRODUCT_NAME} ${PRODUCT_VERSION}"
 
 VIProductVersion "2026.12.4.0"
