@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# 本地配置和用户数据
+catalog.json
+ai.json
+keys/
+input/*
+output/*
+!input/.gitkeep
+!output/.gitkeep
+
+# 生成目录
+build/
+dist/
+dist_candidate/
+*.log
+
+# 本地工具和编辑器
+.agents/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 运行环境与第三方源码检出
+runtime/*
+!runtime/LICENSE.txt
+audiowmark/
+
+# 测试临时产物
+tests/screenshots/
+tests/__screenshots__/
+playwright-report/
+test-results/

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>听印</title>
+  <link rel="stylesheet" href="tabler/tabler-icons.min.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <section id="view-home">
+    <h1>听印</h1>
+    <div class="actions">
+      <button id="open-write" class="primary" type="button"><i class="ti ti-pencil" aria-hidden="true"></i> 写入</button>
+      <button id="open-detect" type="button"><i class="ti ti-search" aria-hidden="true"></i> 检出</button>
+    </div>
+
+    <section id="ai" aria-labelledby="ai-heading">
+      <h2 id="ai-heading">
+        <button id="ai-toggle" type="button" aria-expanded="false" aria-controls="ai-body">
+          <span class="ai-toggle-title"><i class="ti ti-message" aria-hidden="true"></i> AI 助手</span>
+          <span class="ai-toggle-hint">设置与任务 <i class="ti ti-chevron-down" aria-hidden="true"></i></span>
+        </button>
+      </h2>
+      <div id="ai-body" hidden>
+        <div class="section-head">
+          <p class="field-hint">描述任务，生成可检查的修改草案。</p>
+          <button id="ai-settings" type="button" aria-expanded="false" aria-controls="ai-config"><i class="ti ti-settings" aria-hidden="true"></i> 设置</button>
+        </div>
+        <div id="ai-config" class="ai-config" hidden>
+          <div class="ai-config-grid">
+            <label for="ai-base">接口地址<input id="ai-base" type="url" autocomplete="off" spellcheck="false"></label>
+            <div class="ai-settings-row">
+              <label for="ai-model">模型<input id="ai-model" autocomplete="off" spellcheck="false"></label>
+              <label for="ai-key">接口密钥<input id="ai-key" type="password" autocomplete="off"></label>
+            </div>
+          </div>
+          <div class="actions ai-settings-actions">
+            <button id="ai-save" type="button" disabled>保存设置</button>
+          </div>
+          <p id="ai-settings-status" class="settings-status" role="status" aria-live="polite"></p>
+        </div>
+        <label for="ai-task">任务<textarea id="ai-task"></textarea></label>
+        <div class="actions"><button id="ai-run" type="button">执行</button></div>
+        <p id="ai-reply" role="status" aria-live="polite"></p>
+        <div class="card" id="ai-card" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="query" aria-labelledby="library-heading">
+      <div class="section-head library-heading">
+        <div>
+          <h2 id="library-heading"><i class="ti ti-list" aria-hidden="true"></i> 作品库</h2>
+          <p class="section-subtitle">水印对照记录</p>
+        </div>
+        <span id="records-total" class="meta-text" aria-live="polite"></span>
+      </div>
+      <div id="search-box">
+        <label for="library-search">搜索作品库</label>
+        <input id="library-search" type="search" placeholder="消息、艺术家、曲名或用户" autocomplete="off">
+      </div>
+      <p id="query-notice" class="notice" role="alert"></p>
+      <div id="records-empty" class="empty-state" hidden>
+        <p id="empty-text"></p>
+        <button id="empty-action" type="button" hidden></button>
+      </div>
+      <div class="library-state">
+        <div id="records-loading" class="library-loading" role="status" hidden>
+          <i class="ti ti-loader-2" aria-hidden="true"></i> 正在读取作品库…
+        </div>
+        <button id="records-retry" type="button" hidden>重试</button>
+      </div>
+      <div id="records" role="list" aria-busy="true"></div>
+      <nav id="pagination" class="pagination" aria-label="作品库分页" hidden>
+        <button id="page-prev" type="button">上一页</button>
+        <span id="page-label" class="page-label"></span>
+        <button id="page-next" type="button">下一页</button>
+      </nav>
+    </section>
+  </section>
+
+  <section id="view-record" aria-labelledby="record-heading" hidden>
+    <div class="section-head">
+      <div>
+        <button id="back-to-library" class="back-link" type="button"><i class="ti ti-arrow-left" aria-hidden="true"></i> 返回作品库</button>
+        <h2 id="record-heading" tabindex="-1">作品详情</h2>
+        <p class="section-subtitle">水印对照记录</p>
+      </div>
+    </div>
+    <p id="record-notice" class="notice" role="alert"></p>
+    <div class="card">
+      <div id="record-loading" class="library-loading" role="status" hidden>
+        <i class="ti ti-loader-2" aria-hidden="true"></i> 正在读取记录…
+      </div>
+      <div id="record-content" hidden>
+        <section class="identity-panel" aria-labelledby="identity-heading">
+          <div class="section-head">
+            <div>
+              <h3 id="identity-heading">固定标识</h3>
+              <p class="field-hint">用于定位音频中的水印，不能直接编辑。</p>
+            </div>
+            <button id="open-rebind" type="button"><i class="ti ti-link" aria-hidden="true"></i> 重新绑定</button>
+          </div>
+          <div class="identity-message-head">
+            <span class="identity-label">128 位消息</span>
+            <button id="copy-message" type="button">复制</button>
+          </div>
+          <code id="detail-message" class="identity-message"></code>
+          <div class="identity-meta">
+            <span>密钥 <code id="detail-key"></code></span>
+            <span class="identity-version">记录版本 <span id="detail-version"></span></span>
+          </div>
+          <p class="warning"><i class="ti ti-alert-triangle" aria-hidden="true"></i> 重新绑定只修改记录；已经写入音频里的水印不会改变。</p>
+        </section>
+
+        <div class="detail-divider"></div>
+
+        <form id="record-form" novalidate>
+          <div class="grid">
+            <label>艺术家<input id="edit-artist" autocomplete="off"></label>
+            <label>曲名<input id="edit-title" autocomplete="off"></label>
+            <label>用户<input id="edit-user" autocomplete="off"></label>
+            <label class="wide">嵌入时间
+              <input id="edit-time" autocomplete="off" placeholder="2026-12-04T15:00:00+08:00" aria-describedby="edit-time-hint">
+              <span id="edit-time-hint" class="input-hint">ISO 8601 格式，例如 2026-12-04T15:00:00+08:00。</span>
+            </label>
+            <label class="wide">源文件
+              <span class="path-row">
+                <input id="edit-source" autocomplete="off">
+                <button id="browse-edit-source" type="button">浏览</button>
+              </span>
+            </label>
+            <label class="wide">水印文件
+              <span class="path-row">
+                <input id="edit-output" autocomplete="off">
+                <button id="browse-edit-output" type="button">浏览</button>
+              </span>
+            </label>
+          </div>
+        </form>
+
+        <p id="detail-file-status" class="field-hint"></p>
+        <div class="record-status-row">
+          <p id="save-status" class="save-status" role="status" aria-live="polite"></p>
+          <button id="record-conflict-reload" class="quiet-button" type="button" hidden>载入最新（放弃修改）</button>
+        </div>
+        <div class="actions record-actions">
+          <button id="save" class="primary" type="button" disabled>保存修改</button>
+          <button id="detect-work" type="button">检出此作品</button>
+        </div>
+        <div id="missing-key-action" class="inline-notice" hidden>
+          <p>这条记录的密钥文件缺失，无法检出。</p>
+          <div class="actions">
+            <button id="create-missing-key" type="button">去写入页生成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-write" hidden>
+    <div class="section-head">
+      <h2><i class="ti ti-pencil" aria-hidden="true"></i> 写入</h2>
+      <button id="back-home-write" type="button">返回</button>
+    </div>
+    <div class="grid">
+      <label class="wide">源文件
+        <span class="path-row">
+          <input id="write-source">
+          <button id="browse-source" type="button">浏览</button>
+        </span>
+      </label>
+      <label class="wide">输出路径
+        <span class="path-row">
+          <input id="write-output" placeholder="留空则收入 output 文件夹">
+          <button id="browse-output" type="button">浏览</button>
+        </span>
+      </label>
+      <label>艺术家<input id="write-artist"></label>
+      <label>曲名<input id="write-title"></label>
+      <label>用户<input id="write-user"></label>
+      <label>强度<input id="write-strength" value="10"></label>
+      <div class="wide key-block">
+        <label>密钥标识<select id="write-key" class="key"></select></label>
+        <label>新密钥
+          <span class="path-row">
+            <input id="new-key">
+            <button id="generate-key" type="button">生成</button>
+          </span>
+        </label>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="embed" class="primary" type="button">写入</button>
+    </div>
+    <p id="write-notice" class="notice" role="alert"></p>
+    <p id="write-result" class="mono"></p>
+    <div class="card" id="write-card"></div>
+  </section>
+
+  <section id="view-detect" hidden>
+    <div class="section-head">
+      <h2><i class="ti ti-search" aria-hidden="true"></i> 检出</h2>
+      <button id="back-home-detect" type="button">返回</button>
+    </div>
+    <div class="grid">
+      <label class="wide">待检文件
+        <span class="path-row">
+          <input id="detect-source">
+          <button id="browse-detect" type="button">浏览</button>
+        </span>
+      </label>
+      <label>密钥标识<select id="detect-key" class="key"></select></label>
+    </div>
+    <div class="actions">
+      <button id="detect-run" class="primary" type="button">检出</button>
+    </div>
+    <p id="detect-notice" class="notice" role="alert"></p>
+    <p id="detect-legend" class="legend" hidden><span class="hit">命中</span> <span class="miss">解码错误</span></p>
+    <div class="card" id="detect-card"></div>
+  </section>
+
+  <dialog id="rebind-dialog" aria-labelledby="rebind-heading">
+    <form id="rebind-form" novalidate>
+      <div class="section-head">
+        <div>
+          <h2 id="rebind-heading">重新绑定</h2>
+          <p class="section-subtitle">只修改记录标识</p>
+        </div>
+        <button id="rebind-close" class="icon-button" type="button" aria-label="关闭重新绑定对话框"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div>
+      <p class="warning"><i class="ti ti-alert-triangle" aria-hidden="true"></i> 已生成的音频不会跟着变，之后检出可能对不上这条记录。</p>
+      <label for="rebind-message">128 位消息<input id="rebind-message" class="mono" autocomplete="off" spellcheck="false"></label>
+      <label for="rebind-key">密钥标识<select id="rebind-key" class="key"></select></label>
+      <p id="rebind-notice" class="notice" role="alert" aria-live="assertive"></p>
+      <div class="actions dialog-actions">
+        <button id="rebind-cancel" type="button">取消</button>
+        <button id="rebind-confirm" class="primary" type="button">确认重新绑定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-heading" aria-describedby="confirm-message">
+    <form id="confirm-form">
+      <h2 id="confirm-heading">放弃未保存的修改？</h2>
+      <p id="confirm-message">当前记录有未保存的修改，这些修改不会保留。</p>
+      <div class="actions dialog-actions">
+        <button id="confirm-cancel" type="button">继续编辑</button>
+        <button id="confirm-accept" class="danger" type="button">放弃修改</button>
+      </div>
+    </form>
+  </dialog>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
