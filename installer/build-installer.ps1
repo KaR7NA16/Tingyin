@@ -60,12 +60,26 @@ $SourceBundle = Get-ChildItem -LiteralPath $PayloadDir -Filter "audiowmark-*-src
     Select-Object -First 1
 if (-not $SourceBundle) {
     $Audiowmark = Join-Path $ProjectRoot "audiowmark"
-    if (-not (Test-Path -LiteralPath (Join-Path $Audiowmark ".git"))) {
-        Fail "缺少 audiowmark 源码检出，无法生成 GPL 源码包。"
+    if (-not (Test-Path -LiteralPath (Join-Path $Audiowmark "COPYING"))) {
+        Fail "缺少已固定的 audiowmark 源码，无法生成 GPL 源码包。"
     }
     $SourceBundlePath = Join-Path $PayloadDir "audiowmark-0.6.5-src.tar.gz"
-    git -C $Audiowmark archive --format=tar.gz --prefix=audiowmark-0.6.5/ -o $SourceBundlePath HEAD
-    if ($LASTEXITCODE -ne 0) {
+    $env:TINGYIN_AWM = $Audiowmark
+    $env:TINGYIN_AWM_TAR = $SourceBundlePath
+    @'
+import os, tarfile
+root = os.environ["TINGYIN_AWM"]
+dest = os.environ["TINGYIN_AWM_TAR"]
+prefix = "audiowmark-0.6.5/"
+with tarfile.open(dest, "w:gz", format=tarfile.GNU_FORMAT) as tar:
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [name for name in dirnames if name != ".git"]
+        for name in filenames:
+            full = os.path.join(dirpath, name)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            tar.add(full, arcname=prefix + rel, recursive=False)
+'@ | python -
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $SourceBundlePath)) {
         Fail "生成 audiowmark 源码包失败。"
     }
 }

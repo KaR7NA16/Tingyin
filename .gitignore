@@ -31,10 +31,14 @@ dist_candidate/
 Thumbs.db
 desktop.ini
 
-# 运行环境与第三方源码检出
+# 运行库二进制。audiowmark 源码固定在仓库内，不跟随上游。
 runtime/*
 !runtime/LICENSE.txt
-audiowmark/
+
+# 本地协作记录，不发布
+/AGENTS.md
+/CHECK.md
+/TODO.md
 
 # 测试临时产物
 tests/screenshots/

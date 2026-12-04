@@ -23,7 +23,7 @@ watermark\             应用源码、HTTP 服务和浏览器界面
 tests\                 单元测试、API 测试和浏览器界面测试
 installer\             NSIS 安装器脚本和打包脚本
 runtime\               随程序分发的 audiowmark、FFmpeg 及许可证
-audiowmark\            audiowmark 上游源码检出
+audiowmark\            固定在本仓库的 audiowmark 源码，含本地 Windows 补丁，不跟随上游
 input\                 本地输入音频
 output\                本地输出音频
 build\                 PyInstaller 和安装器中间产物
