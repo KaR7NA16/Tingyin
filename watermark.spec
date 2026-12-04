@@ -8,7 +8,8 @@ a = Analysis(
     pathex=[str(root)],
     binaries=[],
     datas=[(str(root / "watermark" / "static"), "watermark/static")],
-    hiddenimports=["tkinter", "tkinter.filedialog"],
+    hiddenimports=[],
+    excludes=["tkinter", "webview", "pythonnet"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
@@ -19,6 +20,7 @@ exe = EXE(
     exclude_binaries=True,
     name="Tingyin",
     console=False,
+    version=str(root / "installer" / "version.txt"),
 )
 coll = COLLECT(
     exe,

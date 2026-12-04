@@ -39,6 +39,7 @@ runtime/*
 /AGENTS.md
 /CHECK.md
 /TODO.md
+.workbuddy/
 
 # 测试临时产物
 tests/screenshots/

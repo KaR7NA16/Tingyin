@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$RebuildPayload
 )
@@ -9,6 +9,15 @@ $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $InstallerDir = $PSScriptRoot
 $PayloadDir = Join-Path $ProjectRoot "dist_candidate\Tingyin"
 $SetupPath = Join-Path $ProjectRoot "dist_candidate\Tingyin-Setup.exe"
+
+# 中间文件与缓存全部留在仓库内，不写系统盘。
+$BuildTemp = Join-Path $ProjectRoot "build\tmp"
+New-Item -ItemType Directory -Path $BuildTemp -Force | Out-Null
+$PreviousTemp = $env:TEMP
+$PreviousTmp = $env:TMP
+$env:TEMP = $BuildTemp
+$env:TMP = $BuildTemp
+$env:PYINSTALLER_CONFIG_DIR = Join-Path $ProjectRoot "build\pyinstaller-cache"
 $NsisCandidates = @(
     (Join-Path $ProjectRoot "build\installer-tools\NSIS\Bin\makensis.exe"),
     (Join-Path $ProjectRoot "build\installer-tools\NSIS\makensis.exe")
@@ -100,12 +109,6 @@ foreach ($RelativePath in $RequiredFiles) {
 }
 
 Write-Host "正在生成 Tingyin-Setup.exe ..."
-$NsisTemp = Join-Path $ProjectRoot "build\nsis-temp"
-New-Item -ItemType Directory -Path $NsisTemp -Force | Out-Null
-$PreviousTemp = $env:TEMP
-$PreviousTmp = $env:TMP
-$env:TEMP = $NsisTemp
-$env:TMP = $NsisTemp
 Push-Location $InstallerDir
 try {
     & $Makensis /V2 "Tingyin.nsi"

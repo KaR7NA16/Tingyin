@@ -8,7 +8,7 @@ Windows 上的本地音频水印。把一段 128 位消息写进音频，并在�
 [![平台](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4)](https://github.com/KaR7NA16/Tingyin/releases/latest)
 [![许可证](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-音频、密钥和作品对照不出本机。听印只监听 `127.0.0.1:47321`，在浏览器里打开界面。水印算法使用 [audiowmark](https://github.com/swesterfeld/audiowmark)。
+音频、密钥和作品对照不出本机。听印在独立桌面窗口中运行，不打开外部浏览器。桌面窗口和网页界面共用同一套界面与本地 API。水印算法使用 [audiowmark](https://github.com/swesterfeld/audiowmark)。
 
 ## 安装
 

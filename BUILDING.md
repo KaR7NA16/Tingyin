@@ -9,18 +9,21 @@
 - Windows 10/11 x64
 - Python 3.10 及以上（当前开发环境为 Python 3.14）
 - `runtime/` 中存在 `audiowmark.exe`、`videowmark.exe`、`ffmpeg.exe`、`ffprobe.exe`
+- 打包依赖必须钉在同一条 Qt 版本线，否则桌面窗口一启动就静默退出：
 
 ```powershell
+python -m pip install "PyQt6==6.11.0" "PyQt6-Qt6==6.11.2" "PyQt6-WebEngine==6.11.0" "PyQt6-WebEngine-Qt6==6.11.2" pyinstaller
 python -m watermark
 ```
 
-程序监听 `127.0.0.1:47321`。
+桌面程序使用应用内嵌的 Qt WebEngine 窗口，不打开外部浏览器。同一套
+`watermark/static` 页面也可由 `WatermarkServer` 提供给浏览器使用。
 
 ## 项目结构
 
 ```text
-watermark\             应用源码、HTTP 服务和浏览器界面
-tests\                 单元测试、API 测试和浏览器界面测试
+watermark\             应用源码、本地 HTTP API 和共用界面
+tests\                 单元测试、API 测试和界面测试
 installer\             NSIS 安装器脚本和打包脚本
 runtime\               随程序分发的 audiowmark、FFmpeg 及许可证
 audiowmark\            固定在本仓库的 audiowmark 源码，含本地 Windows 补丁，不跟随上游

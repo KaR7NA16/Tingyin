@@ -1,23 +1,25 @@
-Unicode true
+﻿Unicode true
 RequestExecutionLevel user
 ManifestDPIAware true
 
 !include MUI2.nsh
 
 !define PRODUCT_NAME "听印"
-!define PRODUCT_VERSION "2026.12.04"
+!define PRODUCT_VERSION "2026.12.05"
 !define PRODUCT_EXE "Tingyin.exe"
+!define REG_APP "Software\Tingyin"
+!define REG_UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin"
 !define SOURCE_DIR "..\dist_candidate\Tingyin"
 
 Name "${PRODUCT_NAME}"
 OutFile "..\dist_candidate\Tingyin-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Tingyin"
-InstallDirRegKey HKCU "Software\Tingyin" "InstallDir"
+InstallDirRegKey HKCU "${REG_APP}" "InstallDir"
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 BrandingText "${PRODUCT_NAME} ${PRODUCT_VERSION}"
 
-VIProductVersion "2026.12.4.0"
+VIProductVersion "2026.12.5.0"
 VIAddVersionKey "ProductName" "${PRODUCT_NAME}"
 VIAddVersionKey "ProductVersion" "${PRODUCT_VERSION}"
 VIAddVersionKey "FileVersion" "${PRODUCT_VERSION}"
@@ -39,24 +41,50 @@ VIAddVersionKey "LegalCopyright" ""
 
 !insertmacro MUI_LANGUAGE "SimpChinese"
 
+; 安装目录里每一项都必须真实落盘；缺任何一项就报错退出，不返回 0。
+; 用条件块，不用 +N 相对跳转：相对跳转按指令条数计数，在宏里数错就会把存在的文件判成缺失。
+!macro RequireFile FILE
+  ${IfNot} ${FileExists} "$INSTDIR\${FILE}"
+    DetailPrint "安装不完整：缺少 ${FILE}"
+    SetErrorLevel 1
+    Abort "安装不完整：缺少 ${FILE}"
+  ${EndIf}
+!macroend
+
 Section "听印" SecMain
   SetShellVarContext current
   SetRegView 64
+
+  ; 同目录已有旧版时，先让旧版卸载器清场，保证装完的就是本次内容。
+  IfFileExists "$INSTDIR\Uninstall.exe" 0 no_previous
+    ExecWait '"$INSTDIR\Uninstall.exe" /S _?=$INSTDIR' $1
+  no_previous:
+
   SetOutPath "$INSTDIR"
+  SetOverwrite on
   File /r "${SOURCE_DIR}\*.*"
   CreateDirectory "$INSTDIR\input"
   CreateDirectory "$INSTDIR\output"
 
+  !insertmacro RequireFile "${PRODUCT_EXE}"
+  !insertmacro RequireFile "runtime\audiowmark.exe"
+  !insertmacro RequireFile "runtime\ffmpeg.exe"
+  !insertmacro RequireFile "runtime\ffprobe.exe"
+  !insertmacro RequireFile "runtime\videowmark.exe"
+  !insertmacro RequireFile "COPYING"
+  !insertmacro RequireFile "audiowmark-0.6.5-src.tar.gz"
+
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  WriteRegStr HKCU "Software\Tingyin" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "DisplayName" "${PRODUCT_NAME}"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "DisplayVersion" "${PRODUCT_VERSION}"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "Publisher" "${PRODUCT_NAME}"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "DisplayIcon" "$INSTDIR\${PRODUCT_EXE}"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "NoModify" 1
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin" "NoRepair" 1
+  WriteRegStr HKCU "${REG_APP}" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "${REG_UNINSTALL}" "DisplayName" "${PRODUCT_NAME}"
+  WriteRegStr HKCU "${REG_UNINSTALL}" "DisplayVersion" "${PRODUCT_VERSION}"
+  WriteRegStr HKCU "${REG_UNINSTALL}" "Publisher" "${PRODUCT_NAME}"
+  WriteRegStr HKCU "${REG_UNINSTALL}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${REG_UNINSTALL}" "DisplayIcon" "$INSTDIR\${PRODUCT_EXE}"
+  WriteRegStr HKCU "${REG_UNINSTALL}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegDWORD HKCU "${REG_UNINSTALL}" "NoModify" 1
+  WriteRegDWORD HKCU "${REG_UNINSTALL}" "NoRepair" 1
+  SetErrorLevel 0
 
   IfSilent shortcuts_done
   CreateDirectory "$SMPROGRAMS\听印"
@@ -85,8 +113,9 @@ Section "Uninstall"
   Delete "$INSTDIR\audiowmark-0.6.5-src.tar.gz"
   Delete "$INSTDIR\Uninstall.exe"
 
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tingyin"
-  DeleteRegKey HKCU "Software\Tingyin"
+  DeleteRegKey HKCU "${REG_UNINSTALL}"
+  DeleteRegKey HKCU "${REG_APP}"
+  ; input\ 和 output\ 里是用户音频，非空就保留。
   RMDir "$INSTDIR\input"
   RMDir "$INSTDIR\output"
   RMDir "$INSTDIR"
